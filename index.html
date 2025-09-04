@@ -1,0 +1,601 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Conversor Spritesheet para GIF</title>
+    <style>
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+
+      body {
+        font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        min-height: 100vh;
+        padding: 20px;
+      }
+
+      .container {
+        max-width: 1200px;
+        margin: 0 auto;
+        background: rgba(255, 255, 255, 0.95);
+        border-radius: 20px;
+        padding: 30px;
+        box-shadow: 0 20px 40px rgba(0, 0, 0, 0.1);
+        backdrop-filter: blur(10px);
+      }
+
+      .header {
+        text-align: center;
+        margin-bottom: 30px;
+      }
+
+      .header h1 {
+        color: #333;
+        font-size: 2.5em;
+        margin-bottom: 10px;
+        background: linear-gradient(45deg, #667eea, #764ba2);
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+      }
+
+      .header p {
+        color: #666;
+        font-size: 1.1em;
+      }
+
+      .upload-section {
+        background: #f8f9fa;
+        border: 3px dashed #667eea;
+        border-radius: 15px;
+        padding: 40px;
+        text-align: center;
+        margin-bottom: 30px;
+        transition: all 0.3s ease;
+        cursor: pointer;
+      }
+
+      .upload-section:hover {
+        border-color: #764ba2;
+        background: #f0f2ff;
+        transform: translateY(-2px);
+      }
+
+      .upload-section.dragover {
+        border-color: #28a745;
+        background: #f0fff4;
+      }
+
+      .upload-icon {
+        font-size: 4em;
+        color: #667eea;
+        margin-bottom: 20px;
+      }
+
+      .file-input {
+        display: none;
+      }
+
+      .upload-btn {
+        background: linear-gradient(45deg, #667eea, #764ba2);
+        color: white;
+        border: none;
+        padding: 15px 30px;
+        border-radius: 25px;
+        font-size: 1.1em;
+        cursor: pointer;
+        transition: transform 0.2s ease;
+      }
+
+      .upload-btn:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 10px 20px rgba(102, 126, 234, 0.3);
+      }
+
+      .controls {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+        gap: 20px;
+        margin-bottom: 30px;
+      }
+
+      .control-group {
+        background: #f8f9fa;
+        padding: 20px;
+        border-radius: 15px;
+        border-left: 4px solid #667eea;
+      }
+
+      .control-group label {
+        display: block;
+        font-weight: 600;
+        color: #333;
+        margin-bottom: 8px;
+      }
+
+      .control-group input,
+      .control-group select {
+        width: 100%;
+        padding: 12px;
+        border: 2px solid #e9ecef;
+        border-radius: 8px;
+        font-size: 1em;
+        transition: border-color 0.3s ease;
+      }
+
+      .control-group input:focus,
+      .control-group select:focus {
+        outline: none;
+        border-color: #667eea;
+        box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+      }
+
+      .preview-section {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 30px;
+        margin-bottom: 30px;
+      }
+
+      .preview-box {
+        background: #f8f9fa;
+        border-radius: 15px;
+        padding: 20px;
+        text-align: center;
+        min-height: 300px;
+      }
+
+      .preview-box h3 {
+        color: #333;
+        margin-bottom: 15px;
+        font-size: 1.3em;
+      }
+
+      .preview-canvas,
+      .preview-gif {
+        max-width: 100%;
+        border: 2px solid #e9ecef;
+        border-radius: 10px;
+        background: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20"><rect width="10" height="10" fill="%23f0f0f0"/><rect x="10" y="10" width="10" height="10" fill="%23f0f0f0"/></svg>');
+        background-size: 20px 20px;
+      }
+
+      .action-buttons {
+        display: flex;
+        justify-content: center;
+        gap: 20px;
+        flex-wrap: wrap;
+      }
+
+      .btn {
+        padding: 15px 30px;
+        border: none;
+        border-radius: 25px;
+        font-size: 1.1em;
+        cursor: pointer;
+        transition: all 0.3s ease;
+        font-weight: 600;
+      }
+
+      .btn-primary {
+        background: linear-gradient(45deg, #28a745, #20c997);
+        color: white;
+      }
+
+      .btn-secondary {
+        background: linear-gradient(45deg, #6c757d, #495057);
+        color: white;
+      }
+
+      .btn:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 10px 20px rgba(0, 0, 0, 0.2);
+      }
+
+      .btn:disabled {
+        opacity: 0.5;
+        cursor: not-allowed;
+        transform: none;
+      }
+
+      .progress-bar {
+        width: 100%;
+        height: 8px;
+        background: #e9ecef;
+        border-radius: 4px;
+        overflow: hidden;
+        margin: 20px 0;
+      }
+
+      .progress-fill {
+        height: 100%;
+        background: linear-gradient(45deg, #667eea, #764ba2);
+        width: 0%;
+        transition: width 0.3s ease;
+      }
+
+      .info-box {
+        background: #e3f2fd;
+        border-left: 4px solid #2196f3;
+        padding: 15px;
+        border-radius: 8px;
+        margin: 20px 0;
+      }
+
+      @media (max-width: 768px) {
+        .preview-section {
+          grid-template-columns: 1fr;
+        }
+
+        .controls {
+          grid-template-columns: 1fr;
+        }
+
+        .action-buttons {
+          flex-direction: column;
+          align-items: center;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="container">
+      <div class="header">
+        <h1>🎬 Conversor Spritesheet para GIF</h1>
+        <p>
+          Converta suas spritesheets em GIFs animados com fundo transparente
+        </p>
+      </div>
+
+      <div
+        class="upload-section"
+        onclick="document.getElementById('fileInput').click()"
+      >
+        <div class="upload-icon">📁</div>
+        <h3>Clique aqui ou arraste sua spritesheet</h3>
+        <p>Suporta PNG, JPG, JPEG</p>
+        <input type="file" id="fileInput" class="file-input" accept="image/*" />
+      </div>
+
+      <div class="controls">
+        <div class="control-group">
+          <label for="frameWidth">Largura do Frame (px):</label>
+          <input type="number" id="frameWidth" value="0" min="1" />
+        </div>
+        <div class="control-group">
+          <label for="frameHeight">Altura do Frame (px):</label>
+          <input type="number" id="frameHeight" value="0" min="1" />
+        </div>
+        <div class="control-group">
+          <label for="frameRate">Taxa de Quadros (FPS):</label>
+          <input type="number" id="frameRate" value="10" min="1" max="60" />
+        </div>
+        <div class="control-group">
+          <label for="direction">Direção de Leitura:</label>
+          <select id="direction">
+            <option value="horizontal">Horizontal (Linha por linha)</option>
+            <option value="vertical">Vertical (Coluna por coluna)</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="info-box" id="infoBox" style="display: none">
+        <strong>Informações da Spritesheet:</strong>
+        <div id="spriteInfo"></div>
+      </div>
+
+      <div class="preview-section">
+        <div class="preview-box">
+          <h3>Preview da Spritesheet</h3>
+          <canvas id="previewCanvas" class="preview-canvas"></canvas>
+        </div>
+        <div class="preview-box">
+          <h3>Preview do GIF</h3>
+          <canvas id="gifPreview" class="preview-gif"></canvas>
+        </div>
+      </div>
+
+      <div class="progress-bar" id="progressBar" style="display: none">
+        <div class="progress-fill" id="progressFill"></div>
+      </div>
+
+      <div class="action-buttons">
+        <button class="btn btn-primary" id="generateBtn" disabled>
+          🎬 Gerar GIF
+        </button>
+        <button class="btn btn-secondary" id="downloadBtn" disabled>
+          💾 Baixar GIF
+        </button>
+      </div>
+    </div>
+
+    <script src="/gif.js"></script>
+    <script>
+      let spritesheet = null;
+      let frames = [];
+      let generatedGif = null;
+
+      const fileInput = document.getElementById("fileInput");
+      const previewCanvas = document.getElementById("previewCanvas");
+      const gifPreview = document.getElementById("gifPreview");
+      const generateBtn = document.getElementById("generateBtn");
+      const downloadBtn = document.getElementById("downloadBtn");
+      const progressBar = document.getElementById("progressBar");
+      const progressFill = document.getElementById("progressFill");
+      const uploadSection = document.querySelector(".upload-section");
+      const infoBox = document.getElementById("infoBox");
+      const spriteInfo = document.getElementById("spriteInfo");
+
+      // Drag and drop functionality
+      uploadSection.addEventListener("dragover", (e) => {
+        e.preventDefault();
+        uploadSection.classList.add("dragover");
+      });
+
+      uploadSection.addEventListener("dragleave", () => {
+        uploadSection.classList.remove("dragover");
+      });
+
+      uploadSection.addEventListener("drop", (e) => {
+        e.preventDefault();
+        uploadSection.classList.remove("dragover");
+        const files = e.dataTransfer.files;
+        if (files.length > 0) {
+          handleFileSelect(files[0]);
+        }
+      });
+
+      fileInput.addEventListener("change", (e) => {
+        if (e.target.files.length > 0) {
+          handleFileSelect(e.target.files[0]);
+        }
+      });
+
+      function handleFileSelect(file) {
+        if (!file.type.startsWith("image/")) {
+          alert("Por favor, selecione um arquivo de imagem válido.");
+          return;
+        }
+
+        const reader = new FileReader();
+        reader.onload = (e) => {
+          const img = new Image();
+          img.onload = () => {
+            spritesheet = img;
+            displaySpritesheet();
+            updateSpriteInfo();
+            generateBtn.disabled = false;
+          };
+          img.src = e.target.result;
+        };
+        reader.readAsDataURL(file);
+      }
+
+      function displaySpritesheet() {
+        const ctx = previewCanvas.getContext("2d");
+        const maxWidth = 400;
+        const maxHeight = 300;
+
+        let displayWidth = spritesheet.width;
+        let displayHeight = spritesheet.height;
+
+        if (displayWidth > maxWidth) {
+          displayHeight = (displayHeight * maxWidth) / displayWidth;
+          displayWidth = maxWidth;
+        }
+
+        if (displayHeight > maxHeight) {
+          displayWidth = (displayWidth * maxHeight) / displayHeight;
+          displayHeight = maxHeight;
+        }
+
+        previewCanvas.width = displayWidth;
+        previewCanvas.height = displayHeight;
+
+        ctx.drawImage(spritesheet, 0, 0, displayWidth, displayHeight);
+      }
+
+      function updateSpriteInfo() {
+        const frameWidth = parseInt(
+          document.getElementById("frameWidth").value
+        );
+        const frameHeight = parseInt(
+          document.getElementById("frameHeight").value
+        );
+
+        const cols = Math.floor(spritesheet.width / frameWidth);
+        const rows = Math.floor(spritesheet.height / frameHeight);
+        const totalFrames = cols * rows;
+
+        spriteInfo.innerHTML = `
+                <p>Dimensões da imagem: ${spritesheet.width} x ${spritesheet.height} pixels</p>
+                <p>Frames detectados: ${totalFrames} (${cols} colunas x ${rows} linhas)</p>
+                <p>Dimensão de cada frame: ${frameWidth} x ${frameHeight} pixels</p>
+            `;
+
+        infoBox.style.display = "block";
+      }
+
+      // Update info when frame dimensions change
+      document
+        .getElementById("frameWidth")
+        .addEventListener("input", updateSpriteInfo);
+      document
+        .getElementById("frameHeight")
+        .addEventListener("input", updateSpriteInfo);
+
+      generateBtn.addEventListener("click", generateGif);
+
+      function extractFrames() {
+        const frameWidth = parseInt(
+          document.getElementById("frameWidth").value
+        );
+        const frameHeight = parseInt(
+          document.getElementById("frameHeight").value
+        );
+        const direction = document.getElementById("direction").value;
+
+        const cols = Math.floor(spritesheet.width / frameWidth);
+        const rows = Math.floor(spritesheet.height / frameHeight);
+
+        frames = [];
+
+        const canvas = document.createElement("canvas");
+        canvas.width = frameWidth;
+        canvas.height = frameHeight;
+        const ctx = canvas.getContext("2d");
+
+        if (direction === "horizontal") {
+          // Read row by row, left to right
+          for (let row = 0; row < rows; row++) {
+            for (let col = 0; col < cols; col++) {
+              ctx.clearRect(0, 0, frameWidth, frameHeight);
+              ctx.drawImage(
+                spritesheet,
+                col * frameWidth,
+                row * frameHeight,
+                frameWidth,
+                frameHeight,
+                0,
+                0,
+                frameWidth,
+                frameHeight
+              );
+
+              const imageData = ctx.getImageData(0, 0, frameWidth, frameHeight);
+              if (!isFrameEmpty(imageData)) {
+                frames.push(imageData);
+              }
+            }
+          }
+        } else {
+          // Read column by column, top to bottom
+          for (let col = 0; col < cols; col++) {
+            for (let row = 0; row < rows; row++) {
+              ctx.clearRect(0, 0, frameWidth, frameHeight);
+              ctx.drawImage(
+                spritesheet,
+                col * frameWidth,
+                row * frameHeight,
+                frameWidth,
+                frameHeight,
+                0,
+                0,
+                frameWidth,
+                frameHeight
+              );
+
+              const imageData = ctx.getImageData(0, 0, frameWidth, frameHeight);
+              if (!isFrameEmpty(imageData)) {
+                frames.push(imageData);
+              }
+            }
+          }
+        }
+      }
+
+      function isFrameEmpty(imageData) {
+        const data = imageData.data;
+        for (let i = 3; i < data.length; i += 4) {
+          if (data[i] > 0) {
+            // Check alpha channel
+            return false;
+          }
+        }
+        return true;
+      }
+
+      function generateGif() {
+        if (!spritesheet) return;
+
+        extractFrames();
+
+        if (frames.length === 0) {
+          alert(
+            "Nenhum frame válido foi encontrado. Verifique as dimensões dos frames."
+          );
+          return;
+        }
+
+        const frameRate = parseInt(document.getElementById("frameRate").value);
+        const delay = 1000 / frameRate;
+
+        progressBar.style.display = "block";
+        generateBtn.disabled = true;
+
+        const gif = new GIF({
+          workers: 2,
+          quality: 10,
+          transparent: 0x00000000,
+          width: parseInt(document.getElementById("frameWidth").value),
+          height: parseInt(document.getElementById("frameHeight").value),
+        });
+
+        gif.on("progress", function (p) {
+          progressFill.style.width = p * 100 + "%";
+        });
+
+        gif.on("finished", function (blob) {
+          generatedGif = blob;
+          displayGifPreview(blob);
+          downloadBtn.disabled = false;
+          progressBar.style.display = "none";
+          generateBtn.disabled = false;
+          progressFill.style.width = "0%";
+        });
+
+        // Add frames to gif
+        frames.forEach((frameData) => {
+          const canvas = document.createElement("canvas");
+          canvas.width = frameData.width;
+          canvas.height = frameData.height;
+          const ctx = canvas.getContext("2d");
+          ctx.putImageData(frameData, 0, 0);
+
+          gif.addFrame(canvas, { delay: delay });
+        });
+
+        gif.render();
+      }
+
+      function displayGifPreview(blob) {
+        const url = URL.createObjectURL(blob);
+        const img = new Image();
+        img.onload = () => {
+          const ctx = gifPreview.getContext("2d");
+          gifPreview.width = img.width;
+          gifPreview.height = img.height;
+          ctx.drawImage(img, 0, 0);
+
+          // Animate the preview
+          const gifImg = document.createElement("img");
+          gifImg.src = url;
+          gifImg.style.maxWidth = "100%";
+          gifImg.style.borderRadius = "10px";
+          gifImg.style.border = "2px solid #e9ecef";
+
+          const previewBox = gifPreview.parentElement;
+          previewBox.removeChild(gifPreview);
+          previewBox.appendChild(gifImg);
+        };
+        img.src = url;
+      }
+
+      downloadBtn.addEventListener("click", () => {
+        if (!generatedGif) return;
+
+        const url = URL.createObjectURL(generatedGif);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = "spritesheet-animation.gif";
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+      });
+    </script>
+  </body>
+</html>
